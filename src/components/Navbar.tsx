@@ -26,6 +26,7 @@ import {
 import { destinations } from "@/data/mockTrips";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserState } from "@/hooks/useUserState";
+import { toast } from "sonner";
 
 const LocationChip = () => {
   const { userState, setUserState, INDIAN_STATES } = useUserState();
@@ -165,6 +166,13 @@ const Navbar = () => {
   const [destOpen, setDestOpen] = useState(false);
   const { user, isAuthenticated, logout } = useAuth();
   const isActive = (path: string) => location.pathname === path;
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
+    }
+  };
   const navLinkCls = (path: string) =>
     `px-4 py-2 rounded-xl text-sm transition-colors ${
       isActive(path)
@@ -297,7 +305,7 @@ const Navbar = () => {
               {isAuthenticated && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onClick={logout} className="text-destructive focus:text-destructive">
+                  <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive">
                     <LogOut className="w-4 h-4 mr-2" /> Log out
                   </DropdownMenuItem>
                 </>

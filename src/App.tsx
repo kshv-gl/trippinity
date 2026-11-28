@@ -4,6 +4,7 @@ import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { AuthProvider } from "@/hooks/AuthContext";
 import Index from "./pages/Index";
 import TripDetails from "./pages/TripDetails";
 import PlannerProfile from "./pages/PlannerProfile";
@@ -36,34 +37,36 @@ const ScrollToTop = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <ScrollToTop />
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/explore" element={<Explore />} />
-          <Route path="/destinations" element={<Destinations />} />
-          <Route path="/trip/:id" element={<TripDetails />} />
-          <Route path="/planner/:slug" element={<PlannerProfile />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
-          <Route path="/profile" element={<Profile />} />
-          <Route path="/favourites" element={<Favourites />} />
-          <Route path="/trip-hub" element={<TripHub />} />
-          <Route path="/trip-pass" element={<TripPass />} />
-          <Route path="/testimonials" element={<Testimonials />} />
-          <Route path="/compare" element={<Compare />} />
-          <Route path="/planner-onboarding" element={<PlannerOnboarding />} />
-          <Route path="/planner-dashboard" element={<PlannerDashboard />} />
-          <Route path="/terms-and-privacy" element={<TermsAndPrivacy />} />
-          <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
+    <AuthProvider>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <ScrollToTop />
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/explore" element={<Explore />} />
+            <Route path="/destinations" element={<Destinations />} />
+            <Route path="/trip/:id" element={<TripDetails />} />
+            <Route path="/planner/:slug" element={<PlannerProfile />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/favourites" element={<Favourites />} />
+            <Route path="/trip-hub" element={<TripHub />} />
+            <Route path="/trip-pass" element={<TripPass />} />
+            <Route path="/testimonials" element={<Testimonials />} />
+            <Route path="/compare" element={<Compare />} />
+            <Route path="/planner-onboarding" element={<PlannerOnboarding />} />
+            <Route path="/planner-dashboard" element={<PlannerDashboard />} />
+            <Route path="/terms-and-privacy" element={<TermsAndPrivacy />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </AuthProvider>
   </QueryClientProvider>
 );
 

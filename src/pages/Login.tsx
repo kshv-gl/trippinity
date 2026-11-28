@@ -1,29 +1,32 @@
 import { useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { Mail, Lock, Sparkles, ArrowLeft, ShieldCheck } from "lucide-react";
-import { useAuth } from "@/hooks/useAuth";
+import { mapSupabaseUser } from "@/hooks/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { toast } from "sonner";
 
 const safeNext = (raw: string | null): string => {
   if (!raw) return "/";
-  // Same-origin relative paths only.
   if (!raw.startsWith("/") || raw.startsWith("//")) return "/";
-  return raw;
+  try {
+    const target = new URL(raw, window.location.origin);
+    if (target.origin !== window.location.origin) return "/";
+    return `${target.pathname}${target.search}${target.hash}`;
+  } catch {
+    return "/";
+  }
 };
 
 const Login = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const next = safeNext(params.get("next"));
-  const { login } = useAuth();
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [form, setForm] = useState({ name: "", email: "", password: "", dob: "" });
   const [busy, setBusy] = useState(false);
 
-  const finish = (name: string, email: string, isLogin: boolean) => {
-    login({ name, email, dob: form.dob || undefined });
+  const finish = (authenticatedUser: Parameters<typeof mapSupabaseUser>[0], isLogin: boolean) => {
+    const { name } = mapSupabaseUser(authenticatedUser);
     toast.success(isLogin ? `Welcome back, ${name}!` : `Account created! Welcome, ${name}!`);
     if (next.startsWith("/.lovable/oauth/consent")) {
       window.location.href = next;
@@ -36,34 +39,43 @@ const Login = () => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
-    const name = form.name.trim() || form.email.split("@")[0] || "Traveler";
     try {
       if (mode === "login") {
         const { data, error } = await supabase.auth.signInWithPassword({
           email: form.email,
           password: form.password,
         });
-        if (error) throw error;
-        finish(data.user?.user_metadata?.display_name ?? name, form.email, true);
+        if (error || !data.session) {
+          toast.error("Sign in failed. Please check your email and password.");
+          return;
+        }
+        finish(data.session.user, true);
       } else {
+        const name = form.name.trim() || form.email.split("@")[0] || "Traveler";
         const { data, error } = await supabase.auth.signUp({
           email: form.email,
           password: form.password,
           options: {
             emailRedirectTo: window.location.origin + next,
-            data: { display_name: name },
+            data: {
+              display_name: name,
+              ...(form.dob ? { dob: form.dob } : {}),
+            },
           },
         });
-        if (error) throw error;
-        if (!data.session) {
-          toast.success("Check your email to confirm your account.");
-          setBusy(false);
+        if (error) {
+          toast.error("Account creation failed. Please try again.");
           return;
         }
-        finish(name, form.email, false);
+        if (!data.session) {
+          toast.success("Check your email to confirm your account.");
+          return;
+        }
+        finish(data.session.user, false);
       }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Sign in failed");
+    } catch {
+      toast.error(mode === "login" ? "Sign in failed. Please try again." : "Account creation failed. Please try again.");
+    } finally {
       setBusy(false);
     }
   };
@@ -71,23 +83,21 @@ const Login = () => {
   const google = async () => {
     if (busy) return;
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + next,
-    });
-    if (result.error) {
-      toast.error(result.error.message ?? "Google sign-in failed");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: window.location.origin + next,
+        },
+      });
+      if (error) {
+        toast.error("Google sign-in could not be started. Please try again.");
+      }
+    } catch {
+      toast.error("Google sign-in could not be started. Please try again.");
+    } finally {
       setBusy(false);
-      return;
     }
-    if (result.redirected) return;
-    // Session set — capture name/email into mock hook and redirect.
-    const { data } = await supabase.auth.getUser();
-    const name =
-      (data.user?.user_metadata?.display_name as string | undefined) ??
-      (data.user?.user_metadata?.full_name as string | undefined) ??
-      data.user?.email?.split("@")[0] ??
-      "Traveler";
-    finish(name, data.user?.email ?? "", true);
   };
 
   return (

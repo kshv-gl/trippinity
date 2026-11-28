@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Download, Share2, Sparkles, PartyPopper, Copy, Check, ShieldCheck } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -19,6 +19,13 @@ const TripPass = () => {
   const [generated, setGenerated] = useState(false);
   const [copied, setCopied] = useState(false);
   const [docNo] = useState(() => Math.random().toString(36).substring(2, 7).toUpperCase());
+
+  useEffect(() => {
+    if (!user?.name) return;
+    setForm((current) =>
+      current.travelerName ? current : { ...current, travelerName: user.name },
+    );
+  }, [user?.name]);
 
   const selectedTrip = mockTrips.find((t) => t.id === form.tripId);
 
