@@ -15,10 +15,14 @@ const Profile = () => {
   const { user, isAuthenticated, logout } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
-    toast.success("Signed out");
-    navigate("/");
+  const handleLogout = async () => {
+    try {
+      await logout();
+      toast.success("Signed out");
+      navigate("/");
+    } catch {
+      toast.error("Unable to sign out. Please try again.");
+    }
   };
 
   if (!isAuthenticated) {
