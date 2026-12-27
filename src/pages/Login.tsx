@@ -4,6 +4,12 @@ import { Mail, Lock, Sparkles, ArrowLeft, ShieldCheck } from "lucide-react";
 import { mapSupabaseUser } from "@/hooks/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  getEmailConfirmationRedirectPath,
+  getLoginPath,
+  getOAuthReturnPath,
+  getRegistrationPath,
+} from "@/lib/onboarding";
 
 const safeNext = (raw: string | null): string => {
   if (!raw) return "/";
@@ -24,6 +30,7 @@ const Login = () => {
   const [mode, setMode] = useState<"login" | "signup">("login");
   const [form, setForm] = useState({ name: "", email: "", password: "", dob: "" });
   const [busy, setBusy] = useState(false);
+  const [confirmationEmail, setConfirmationEmail] = useState("");
 
   const finish = (authenticatedUser: Parameters<typeof mapSupabaseUser>[0], isLogin: boolean) => {
     const { name } = mapSupabaseUser(authenticatedUser);
@@ -31,7 +38,10 @@ const Login = () => {
     if (next.startsWith("/.lovable/oauth/consent")) {
       window.location.href = next;
     } else {
-      navigate(next);
+      const destination = isLogin
+        ? getLoginPath({ status: "unavailable" }, next)
+        : getRegistrationPath(next);
+      navigate(destination, { replace: true });
     }
   };
 
@@ -56,7 +66,8 @@ const Login = () => {
           email: form.email,
           password: form.password,
           options: {
-            emailRedirectTo: window.location.origin + next,
+            emailRedirectTo:
+              window.location.origin + getEmailConfirmationRedirectPath(next),
             data: {
               display_name: name,
               ...(form.dob ? { dob: form.dob } : {}),
@@ -68,6 +79,7 @@ const Login = () => {
           return;
         }
         if (!data.session) {
+          setConfirmationEmail(form.email);
           toast.success("Check your email to confirm your account.");
           return;
         }
@@ -87,7 +99,9 @@ const Login = () => {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: window.location.origin + next,
+          redirectTo:
+            window.location.origin +
+            getOAuthReturnPath({ status: "unavailable" }, next),
         },
       });
       if (error) {
@@ -142,12 +156,25 @@ const Login = () => {
             </p>
           </div>
 
+          {confirmationEmail && (
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-sm" role="status">
+              <p className="font-semibold">Confirm your email to continue</p>
+              <p className="mt-1 text-muted-foreground">
+                We sent a confirmation link to {confirmationEmail}. Open it to return to Trippnity
+                and continue account setup.
+              </p>
+            </div>
+          )}
+
           <div className="flex bg-muted p-1 rounded-xl">
             {(["login", "signup"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
-                onClick={() => setMode(m)}
+                onClick={() => {
+                  setMode(m);
+                  setConfirmationEmail("");
+                }}
                 className={`flex-1 h-10 rounded-lg text-sm font-medium transition-colors ${
                   mode === m ? "bg-background shadow-soft" : "text-muted-foreground"
                 }`}
